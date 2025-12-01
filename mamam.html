@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Adventskalender für Mama</title>
+<style>
+body {
+  background: linear-gradient(#8b0000, #ff4d4d);
+  font-family: 'Comic Sans MS', cursive, sans-serif;
+  color: white;
+  overflow-x: hidden;
+  margin:0;
+  padding:0;
+}
+header { text-align: center; margin-bottom: 20px; }
+h1 { font-size: 2rem; margin-bottom: 10px; }
+p.lead { font-size: 1rem; margin-bottom: 20px; }
+.grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  margin: 0 5px 20px 5px;
+}
+.door {
+  width: 80%;
+  max-width: 300px;
+  height: 80px;
+  font-size: 1.2rem;
+  padding: 10px;
+  border-radius: 15px;
+  background:#ffe6e6;
+  color:#b30000;
+  font-weight:bold;
+  cursor:pointer;
+  display:flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow:0 0 15px rgba(255,255,255,0.6),0 0 20px rgba(180,0,0,0.4);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.door:hover { transform: scale(1.05); }
+.door.locked { opacity:0.5; cursor:not-allowed; filter: grayscale(40%); }
+.day-label { font-size:0.9rem; margin-top:5px; text-align:center; }
+.modal { display:none; position: fixed; inset:0; background: rgba(0,0,0,0.6); align-items:center; justify-content:center; z-index:9999; }
+.modal-content { background:white; border-radius:20px; padding:20px; max-width:350px; margin:0 10px; text-align:center; color:#b30000; border: 3px solid gold; opacity:0; transform: rotateY(0deg); transition: transform 1s ease, opacity 1s ease; position: relative; }
+.modal-content.show { opacity:1; transform: rotateY(0deg); }
+#modalClose { position:absolute; top:5px; right:5px; font-size:1.2rem; font-weight:bold; background:none; border:none; cursor:pointer; color:#b30000; }
+#santa { position:absolute; font-size:3rem; top:40%; left:50%; transform: translate(-50%, -50%); opacity:1; pointer-events:none; z-index:1000; }
+#countdown { text-align:center; margin-top:15px; font-size:1.2rem; font-weight:bold; }
+@media (max-width: 500px) {
+  .door { width: 90%; height: 70px; font-size:1rem; }
+  #modalContent { max-width:280px; padding:15px; }
+  #santa { font-size:2.5rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Adventskalender für die beste Mama ❤️</h1>
+  <p class="lead">Öffne jeden Tag ein Türchen voller Liebe.</p>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <div id="countdown">Nächstes Türchen öffnet in: <span id="timeRemaining"></span></div>
+</main>
+
+<div class="modal" id="modal">
+  <div class="modal-content" id="modalContent">
+    <button id="modalClose">✖</button>
+    <p id="modalQuote"></p>
+    <div id="santa"></div>
+  </div>
+</div>
+
+<script>
+const quotes = [
+  "Mama, ich finde keine Worte, um auszudrücken, wie viel du mir bedeutest - ich habe dich lieb.",
+  "Dein Lächeln macht dunkle Tage hell. Frohe Weihnachtstage, Mama.",
+  "In deinen Armen fühle ich mich immer zuhause. Ich hab dich lieb.",
+  "Du hast mir alles beigebracht, was im Leben wirklich zählt.",
+  "Mama, du bist nicht nur meine Mama, du bist meine beste Freundin.",
+  "Mama, du bist das Herz unserer Familie.",
+  "Du hast mir gezeigt, was ein guter Mensch ist.",
+  "Deine Umarmungen sind mein sicherer Hafen.",
+  "Weihnachten ist schön, weil ich dich habe. Ich liebe dich.",
+  "Ich denke an deine Stärke bei jeder Herausforderung.",
+  "Jeder Tag mit dir ist ein Geschenk.",
+  "Du hast mir nicht nur das Leben geschenkt, sondern gezeigt, wie man es lebt.",
+  "Für die Welt bist du vielleicht nur eine Mutter, aber für mich bist du die ganze Welt.",
+  "Mama, du machst jeden Tag ein bisschen heller.",
+  "Mit dir wird selbst der kälteste Winter warm.",
+  "Danke, dass du immer an meiner Seite bist.",
+  "Du bist das Herz meines Zuhauses.",
+  "Jede Erinnerung mit dir ist ein Stern am Himmel meines Herzens.",
+  "Heute sende ich dir ein Extra an Umarmungen und Küsse.",
+  "Einen Engel ohne Flügel nennt man Mama.",
+  "Ein Kind ohne Mutter ist eine Blume ohne Regen.",
+  "An schlechten Tagen erinnere ich mich daran, dass ich dein Sohn bin.",
+  "Das beste von mir... ich habe es von dir.",
+  "Alles, was ich bin, bin ich auch wegen dir. Ich liebe dich.",
+];
+const symbols = ["🎅","🤶","🦌","🎁","🌟","❄️","⛄","🕯️","🎄","💝","✨","🎀","🍬","🧦","🍭","🎶","🛷","🍪","🥛","🕯️","🎉","❤️","💌","💫"];
+const effects = Array.from({length:24}, ()=>'rotateY(0deg)');
+
+function getBerlinTime(){ return new Date(new Date().toLocaleString('en-US', {timeZone:'Europe/Berlin'})); }
+
+const grid = document.getElementById('grid');
+function buildGrid(){
+  grid.innerHTML='';
+  for(let i=1;i<=24;i++){
+    const door=document.createElement('button');
+    door.className='door';
+    const symbolSpan = document.createElement('span');
+    symbolSpan.textContent=symbols[i-1];
+    const daySpan = document.createElement('span');
+    daySpan.textContent='Tag '+i;
+    daySpan.className='day-label';
+    door.appendChild(symbolSpan);
+    door.appendChild(daySpan);
+
+    door.addEventListener('click', ()=>{
+      const now = getBerlinTime();
+      if(now.getMonth() === 11 && now.getDate() >= i){
+        showModal(i);
+      }
+    });
+    grid.appendChild(door);
+  }
+}
+
+const modal = document.getElementById('modal');
+const modalContent = document.getElementById('modalContent');
+const modalQuote = document.getElementById('modalQuote');
+const modalClose = document.getElementById('modalClose');
+const santa = document.getElementById('santa');
+
+function showModal(i){
+  modalQuote.textContent='';
+  modal.style.display='flex';
+  modalContent.classList.remove('show');
+  santa.textContent=symbols[i-1];
+  santa.style.opacity=1;
+  santa.style.transform='translate(-50%, -50%) scale(1)';
+  setTimeout(()=>{
+    santa.style.opacity=0;
+    modalQuote.textContent=quotes[i-1];
+    modalContent.style.transform=effects[i-1];
+    modalContent.classList.add('show');
+  },1000);
+}
+
+modalClose.addEventListener('click', ()=>{ modalContent.classList.remove('show'); setTimeout(()=>{ modal.style.display='none'; },300); });
+
+function updateCountdown(){
+  const now = getBerlinTime();
+  let nextDay = new Date(now.getFullYear(), 11, now.getDate()+1,0,0,0);
+  if(now.getDate() >= 24) nextDay = new Date(now.getFullYear(), 11, 24,23,59,59);
+  let diff = Math.floor((nextDay - now)/1000);
+  const h = Math.floor(diff/3600); diff %= 3600;
+  const m = Math.floor(diff/60); const s = diff%60;
+  document.getElementById('timeRemaining').textContent=`${h}h ${m}m ${s}s`;
+}
+
+setInterval(updateCountdown,1000);
+
+buildGrid();
+updateCountdown();
+</script>
+</body>
+</html>
+
